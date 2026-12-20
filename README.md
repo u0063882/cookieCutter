@@ -11,3 +11,7 @@ Generate creates lightweight preview meshes on a grid of at most 95 cells along 
 ## v0.3 — flat-backed stamp
 
 The v0.2 boss/socket connection is reversed. The stamp now has a flat rear plane with a 2.6 mm deep blind recess and a default 5 mm backing (minimum 4 mm). The handle carries a 2.2 mm tall chamfered peg, default diameter 18 mm, fitting a nominal 18.5 mm recess. Print the stamp rear down; the recess ceiling still needs bridging across the socket or suitable support. The handle can be printed grip-end down with a brim if needed. The connection is a locating slip fit, not a guaranteed friction lock; verify printer tolerances. The old v0.2 handle is incompatible.
+
+## v0.4 — simplified studio and GPU preview
+
+Basic tab exposes overall height and pattern depth. Advanced tab retains all previous controls. The main viewport uses native WebGL with an orthographic camera, depth buffer, directional lighting, cached GPU vertex buffers, orbit, zoom, Shift-drag pan, top/bottom and reset views. A reduced-resolution Canvas fallback is available if WebGL initialization fails. GPU preview uses a grid up to 220 cells along the largest dimension, independent of full-resolution STL export. No CDN or installed plugin is required. JavaScript syntax and element IDs were checked; live browser rendering and performance have not yet been benchmarked.
