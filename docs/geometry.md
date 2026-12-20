@@ -1,0 +1,5 @@
+# Geometry baseline
+
+The input is cropped to the dark bounding box, scaled to the requested physical height minus twice the margin, and thresholded on a padded grid. Exterior background is flood-filled with 4-connectivity. The complement yields the filled silhouette. An exact separable squared Euclidean distance transform provides outward offsets. Stamp backing ends at margin minus clearance; dark pixels rise above the backing. The cutter consists of three stepped concentric bands: cutting edge, supporting wall and pressing rim. Both models use a shared mirrored coordinate system.
+
+STL uses a height-field surface with cell top and bottom faces and exposed vertical faces. Vertical walls are split at common height levels. A simple adjacent-column test checks edge incidence, but diagonal-only contact can still cause non-manifold edges. Full topology validation and repair, smooth vector contours, a continuous taper, minimum line-width processing and browser performance testing remain open. The built-in synthetic example avoids distributing private portraits.
