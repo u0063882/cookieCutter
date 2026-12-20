@@ -29,3 +29,7 @@ Default cutter wall is 1.8 mm, cutting tip 0.8 mm, rim width 5 mm, rim height 3 
 ## v0.7 — adaptive pattern relief and contour smoothing
 
 Default maximum pattern depth is 4.5 mm. Adaptive depth is enabled by default, with minimum detail depth 1.5 mm and full-depth stroke width 2.5 mm. The distance transform and inscribed disk propagation estimate local width without deleting foreground pixels. Pattern contour smoothing is enabled by default and moves shared mesh vertices in XY by a bounded fraction of the grid pitch; it affects both preview and exported STL. Both switches and depth parameters are in Advanced. This is conservative raster smoothing, not true vector extrusion. The relief is quantized in height and narrow features may still be below printer resolution. Shallower features only engage after the taller ones penetrate sufficiently. Synthetic tests passed; actual portrait printing and dough transfer remain untested.
+
+## v0.8 — continuous relief roof
+
+Uniform 4.5 mm pattern depth is the default again; adaptive detail depth is optional and disabled by default. Adaptive depth is no longer quantized. Adjacent foreground cells share interpolated corner heights on the triangulated roof instead of vertical walls between different relief heights. Boundary smoothing remains enabled, but the outer backing boundary is protected. Existing cutter and handle geometry are unchanged. Synthetic mesh tests passed for uniform and adaptive relief; true vector contours and actual portrait/slicer validation remain open.
