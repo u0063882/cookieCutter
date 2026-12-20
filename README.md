@@ -45,3 +45,7 @@ Vector stamp geometry is enabled by default. Marching squares traces subpixel co
 ## v1.1 — vector cutter
 
 Vector cutter geometry is enabled by default (Advanced). The inner contour, cutting tip, main wall and pressing rim use interpolated distance-field contours with optional rounding. The sloped tip and rim surfaces are triangulated annuli, without the previous quantized height terraces. The existing dimensions and nominal stamp clearance are retained. The same audited vector mesh is used for preview and export. Raster cutter mode remains available. Synthetic circular, curved concave and angular concave silhouettes passed oriented edge and positive volume tests. Actual portrait fit and print testing remain outstanding.
+
+## v1.2 — tighter handle fit
+
+Vector stamp socket fit allowance defaults to +0.05 mm radially (18.10 mm socket for the 18.00 mm peg), previously +0.25 mm. Advanced allows -0.15 to +0.8 mm in 0.025 mm steps; negative values produce nominal interference. The peg has a tapered lead-in and a short full-diameter seating section. Actual fit depends on printer tolerances; measure or test before forcing the joint. Legacy raster stamp mode still requires its original minimum clearance based on grid pitch. For an already printed old 18.5 mm nominal socket, regenerate only the handle with a larger peg diameter, chosen according to measured socket size. No physical fit test has been performed.
