@@ -15,3 +15,9 @@ The v0.2 boss/socket connection is reversed. The stamp now has a flat rear plane
 ## v0.4 — simplified studio and GPU preview
 
 Basic tab exposes overall height and pattern depth. Advanced tab retains all previous controls. The main viewport uses native WebGL with an orthographic camera, depth buffer, directional lighting, cached GPU vertex buffers, orbit, zoom, Shift-drag pan, top/bottom and reset views. A reduced-resolution Canvas fallback is available if WebGL initialization fails. GPU preview uses a grid up to 220 cells along the largest dimension, independent of full-resolution STL export. No CDN or installed plugin is required. JavaScript syntax and element IDs were checked; live browser rendering and performance have not yet been benchmarked.
+
+## v0.5 — high-resolution preview and compact handle
+
+WebGL preview now uses the original grid whenever its longest side is at most 600 cells, versus 220 previously. Larger grids are downsampled by an integer factor. Preview meshes are created only for the selected part and released when switching parts; the Canvas fallback stays at 95 cells. STL resolution is unchanged.
+
+The reusable handle is now a low-profile grip with a flat broad printing base and narrowed finger grip. Default total height is 24 mm (adjustable 16–60 mm), maximum diameter 30 mm with the default 18 mm peg. Export is already oriented with the grip on the build plate and peg pointing up. The mating peg is unchanged: 18 mm nominal diameter, 2.2 mm length. Existing v0.3/v0.4 stamps remain compatible. Actual print duration depends on slicer settings.
