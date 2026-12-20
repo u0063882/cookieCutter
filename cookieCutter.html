@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portrait cookie maker</title>
 <style> *{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#222;background:#f5f5f5}header{padding:14px 22px;background:#fff;border-bottom:1px solid #ccc;font-size:20px}main{display:grid;grid-template-columns:280px 1fr;height:calc(100vh - 57px)}aside{padding:16px;background:white;overflow:auto}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}input[type=number]{width:75px}button{padding:8px;margin:4px 0;cursor:pointer}section{overflow:auto;padding:16px}canvas{width:100%;max-height:70vh;object-fit:contain;background:white;border:1px solid #ccc} .views{display:grid;grid-template-columns:1fr 1fr;gap:12px}small{color:#555}#status{white-space:pre-wrap} @media(max-width:700px){main{display:block;height:auto}.views{grid-template-columns:1fr}}</style>
-<header>Portrait cookie maker · v0.2</header><main><aside>
+<header>Portrait cookie maker · v0.3</header><main><aside>
 <input id="file" type="file" accept="image/*"><button id="sample">Load synthetic example</button>
 <label>Cookie height (mm)<input id="height" type="number" value="100" min="30" max="200"></label>
 <label>Threshold<input id="threshold" type="number" value="128" min="1" max="254"></label>
@@ -12,9 +12,9 @@
 <label>Wall (mm)<input id="wall" type="number" value="1.2" min=".8" max="3" step=".1"></label>
 <label>Edge (mm)<input id="edge" type="number" value=".6" min=".4" max="1" step=".1"></label>
 <label>Rim width (mm)<input id="rim" type="number" value="4" min="2" max="8" step=".1"></label>
-<label>Backing (mm)<input id="base" type="number" value="3" min="2" max="8" step=".1"></label>
+<label>Backing (mm)<input id="base" type="number" value="5" min="4" max="8" step=".1"></label>
 <label>Relief (mm)<input id="relief" type="number" value="2.5" min=".5" max="5" step=".1"></label>
-<label>Handle mount diameter (mm)<input id="mount" type="number" value="18" min="10" max="30" step="1"></label>
+<label>Handle peg diameter (mm)<input id="mount" type="number" value="18" min="10" max="30" step="1"></label>
 <label>Socket clearance per side (mm)<input id="fit" type="number" value=".25" min=".1" max=".8" step=".05"></label>
 <label>Handle height (mm)<input id="hh" type="number" value="55" min="35" max="90" step="1"></label>
 <label>Mirror both parts<input id="mirror" type="checkbox" checked></label>
@@ -37,36 +37,31 @@ function paint(id,arr,w,h,top){let c=$(id);c.width=w;c.height=h;let g=c.getConte
 // Split vertical edges at every globally used level to avoid T-junctions.
 function mesh(a,w,h,p){let tris=[],levels=[...new Set([0,...new Set(a)])].sort((a,b)=>a-b);function quad(a,b,c,d){tris.push(a,b,c,a,c,d)}function V(x,y,z){return [(x-w/2)*p,(h/2-y)*p,z]}function at(x,y){return x<0||y<0||x>=w||y>=h?0:a[y*w+x]}function wall(x1,y1,x2,y2,lo,hi){for(let j=0;j<levels.length-1;j++){let l=levels[j],u=levels[j+1];if(l>=lo&&u<=hi)quad(V(x1,y1,l),V(x2,y2,l),V(x2,y2,u),V(x1,y1,u))}}for(let y=0;y<h;y++)for(let x=0;x<w;x++){let t=at(x,y);if(!t)continue;quad(V(x,y,t),V(x,y+1,t),V(x+1,y+1,t),V(x+1,y,t));quad(V(x,y,0),V(x+1,y,0),V(x+1,y+1,0),V(x,y+1,0));for(let [nx,ny,x1,y1,x2,y2] of [[x-1,y,x,y,x,y+1],[x+1,y,x+1,y+1,x+1,y],[x,y-1,x+1,y,x,y],[x,y+1,x,y+1,x+1,y+1]]){let b=at(nx,ny);if(b<t)wall(x1,y1,x2,y2,b,t)}}return tris}
 
-// Mesh a solid between two height fields, with the original upper face and a lower
-// mounting boss. Build each exposed face with outward winding. Use a separate
-// coarse grid for interactive preview; full resolution is only meshed on export.
+// Mesh a solid between two height fields, with a recessed socket on the rear. Reverse the cavity faces to point into
+// the void. Use a separate coarse grid for interactive preview.
 function stampMesh(a,w,h,p,mount,cx,cy){
- let upper=mesh(a,w,h,p), boss=new Float32Array(w*h), depth=6;
+ let upper=mesh(a,w,h,p), cavity=new Float32Array(w*h), depth=2.6;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  let i=y*w+x;if(a[i]&&Math.hypot((x+.5-cx)*p,(y+.5-cy)*p)<=mount/2)boss[i]=depth;
+  let i=y*w+x;if(a[i]&&Math.hypot((x+.5-cx)*p,(y+.5-cy)*p)<=mount/2)cavity[i]=depth;
  }
- // Remove contacting top/bottom faces from the two meshes. The original mesh
- // emits two bottom triangles per occupied pixel, in fixed order; identify
- // coplanar faces geometrically by their centroid.
- function covered(v,i){let x=Math.floor((v[i][0]+v[i+1][0]+v[i+2][0])/(3*p)+w/2),y=Math.floor(h/2-(v[i][1]+v[i+1][1]+v[i+2][1])/(3*p));return boss[y*w+x]>0}
+ function covered(v,i){let x=Math.floor((v[i][0]+v[i+1][0]+v[i+2][0])/(3*p)+w/2),y=Math.floor(h/2-(v[i][1]+v[i+2][1]+v[i+1][1])/(3*p));return cavity[y*w+x]>0}
  let out=[];for(let i=0;i<upper.length;i+=3){if(upper[i][2]===0&&upper[i+1][2]===0&&upper[i+2][2]===0&&covered(upper,i))continue;out.push(upper[i],upper[i+1],upper[i+2])}
- let lower=mesh(boss,w,h,p);for(let i=0;i<lower.length;i+=3){if(lower[i][2]===0&&lower[i+1][2]===0&&lower[i+2][2]===0)continue;let v=lower.slice(i,i+3).map(([x,y,z])=>[x,y,-z]);out.push(v[0],v[2],v[1])}return out
+ let inner=mesh(cavity,w,h,p);for(let i=0;i<inner.length;i+=3){if(inner[i][2]===0&&inner[i+1][2]===0&&inner[i+2][2]===0)continue;out.push(inner[i],inner[i+2],inner[i+1])}return out
 }
-// Revolved ergonomic handle, socket opens at z=0. All annular and cap faces
-// share vertices. Socket ceiling is flat; inspect bridging requirements.
+// Revolved handle with a short locating peg and a broad shoulder.
 function handleMesh(d,fit,height){
- let r=d/2+fit, outer=Math.max(r+3,12),N=96,t=[],profile=[[r,0],[outer,0],[outer,3],[r+3,8],[r+3,11],[Math.max(r+2,outer-2),height*.35],[outer+3,height*.65],[outer+4,height*.79],[outer+3,height*.90],[outer,height*.96],[outer*.55,height],[0,height],[0,6.6],[r,6.6]];
+ let r=d/2,outer=Math.max(r+4,12),N=96,t=[],profile=[[0,0],[r-.4,0],[r,.4],[r,2.2],[outer,2.2],[outer,5],[r+3,10],[r+3,13],[Math.max(r+2,outer-2),height*.35],[outer+3,height*.65],[outer+4,height*.79],[outer+3,height*.90],[outer,height*.96],[outer*.55,height],[0,height]];
  function v(j,k){let [rad,z]=profile[j];let a=2*Math.PI*(k%N)/N;return [rad*Math.cos(a),rad*Math.sin(a),z]}
  for(let j=0;j<profile.length;j++){let l=(j+1)%profile.length;for(let k=0;k<N;k++){let a=v(j,k),b=v(j,k+1),c=v(l,k+1),e=v(l,k);if(profile[j][0]>0)t.push(a,b,c);if(profile[l][0]>0)t.push(a,c,e)}}return t
 }
 function coarse(a,w,h,p){let k=Math.max(1,Math.ceil(Math.max(w,h)/95)),W=Math.ceil(w/k),H=Math.ceil(h/k),b=new Float32Array(W*H);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=Math.floor(y/k)*W+Math.floor(x/k);b[i]=Math.max(b[i],a[y*w+x])}return {a:b,w:W,h:H,p:p*k,k}}
-function makePart(part,preview=false){if(part==='handle')return handleMesh(num('mount'),num('fit'),num('hh'));let g=grids[part];if(!g)return null;let f=preview?coarse(g.a,g.w,g.h,g.p):{...g,k:1};return part==='stamp'?stampMesh(f.a,f.w,f.h,f.p,num('mount'),g.cx/f.k,g.cy/f.k):mesh(f.a,f.w,f.h,f.p)}
+function makePart(part,preview=false){if(part==='handle')return handleMesh(num('mount'),num('fit'),num('hh'));let g=grids[part];if(!g)return null;let f=preview?coarse(g.a,g.w,g.h,g.p):{...g,k:1};return part==='stamp'?stampMesh(f.a,f.w,f.h,f.p,num('mount')+2*num('fit'),g.cx/f.k,g.cy/f.k):mesh(f.a,f.w,f.h,f.p)}
 
 function generate(){invalidate();if(!source)throw Error('Load image first');for(let i of document.querySelectorAll('input[type=number]'))if(!i.checkValidity()||!i.value)throw Error('Invalid setting: '+i.id);let p=num('pitch'),margin=num('margin'),clearance=num('clearance'),wall=num('wall'),edge=num('edge'),rim=num('rim'),ch=num('ch'),base=num('base'),relief=num('relief');if(num('fit')<p/Math.sqrt(2))throw Error('Socket clearance must be at least '+(p/Math.sqrt(2)).toFixed(2)+' mm per side for the selected grid pitch.');if(margin<clearance||wall<edge||rim<wall)throw Error('Require margin ≥ clearance and rim ≥ wall ≥ edge.');let c=$('original'),pix=c.getContext('2d').getImageData(0,0,c.width,c.height).data,x0=c.width,y0=c.height,x1=-1,y1=-1;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++){let i=4*(y*c.width+x);if((pix[i]+pix[i+1]+pix[i+2])/3<num('threshold')){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}}if(x1<0)throw Error('No dark pixels');let ph=Math.round((num('height')-2*margin)/p),pw=Math.round(ph*(x1-x0+1)/(y1-y0+1)),pad=Math.ceil((margin+rim+2)/p),w=pw+2*pad,h=ph+2*pad;if(w*h>1200000||ph<5)throw Error('Grid too large or small; change pitch or height');let t=document.createElement('canvas');t.width=w;t.height=h;let g=t.getContext('2d');g.fillStyle='white';g.fillRect(0,0,w,h);if($('mirror').checked){g.translate(w,0);g.scale(-1,1)}g.drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pad,pad,pw,ph);let data=g.getImageData(0,0,w,h).data,ink=Uint8Array.from({length:w*h},(_,i)=>(data[i*4]+data[i*4+1]+data[i*4+2])/3<num('threshold')?1:0),sil=flood(ink,w,h);let n=ink.reduce((a,b)=>a+b,0),s=sil.reduce((a,b)=>a+b,0);if(s<1.4*n)throw Error('Outer contour appears open or too sparse. Close gaps in input.');let dist=edt(sil,w,h,1),stamp=new Float32Array(w*h),cut=new Float32Array(w*h);for(let i=0;i<ink.length;i++){let d=Math.sqrt(dist[i])*p;if(d<=margin-clearance)stamp[i]=base+(ink[i]?relief:0);let q=d-margin;if(q>0&&q<=rim)cut[i]=q<=edge?ch:q<=wall?ch-2:2}paint('pattern',stamp,w,h,base+relief);paint('outline',cut,w,h,ch);let inside=edt(Uint8Array.from(stamp,v=>v>0?1:0),w,h,0),cx=0,cy=0,count=0;
 for(let i=0;i<stamp.length;i++)if(stamp[i]){cx+=i%w+.5;cy+=Math.floor(i/w)+.5;count++}cx/=count;cy/=count;
-let best=-1,score=Infinity,rad=num('mount')/2+2;
+let best=-1,score=Infinity,rad=num('mount')/2+num('fit')+2;
 for(let i=0;i<stamp.length;i++)if(inside[i]*p*p>=rad*rad){let x=i%w+.5,y=Math.floor(i/w)+.5,d=(x-cx)**2+(y-cy)**2;if(d<score){score=d;best=i}}
-if(best<0)throw Error('Mount too large for stamp. Reduce mount diameter.');cx=best%w+.5;cy=Math.floor(best/w)+.5;
+if(best<0)throw Error('Socket too large for stamp. Reduce mount diameter.');cx=best%w+.5;cy=Math.floor(best/w)+.5;
 grids={stamp:{a:stamp,w,h,p,cx,cy},cutter:{a:cut,w,h,p}};
 models={stamp:makePart('stamp',true),cutter:makePart('cutter',true),handle:makePart('handle',true)};
 $('stamp').disabled=$('cutter').disabled=$('handle').disabled=false;status('Generated. Grid '+w+' × '+h+'; '+p+' mm.\nFast preview; full resolution STL on export.\nInspect fit and topology in slicer.');render()}
