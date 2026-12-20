@@ -7,3 +7,7 @@ STL uses a height-field surface with cell top and bottom faces and exposed verti
 ## v0.2 handle and performance
 
 Stamp boss is joined at z=0 by deleting coincident internal faces, and extends toward negative z, opposite the embossing pattern. A matching separate revolved handle has a 6.6 mm deep blind cylindrical socket. The boss is rasterized; radial clearance must exceed half a grid diagonal. Handle surface uses 96 angular segments. Coarse preview is max-pooled and generated separately from export geometry; pointer events are coalesced with requestAnimationFrame. Syntax and synthetic mesh edge-incidence, winding and signed-volume checks passed for adjacent columns, a rectangular stamp with boss and handle. Actual browser performance and physical fit are not yet measured. Diagonal grid contacts remain a possible non-manifold case.
+
+## v0.3 reversed joint
+
+The stamp no longer extends below z=0. Subtract the recessed socket by removing the contacting bottom faces and inserting reversed cavity wall and ceiling triangles. Peg diameter is configured on the handle; cavity diameter is peg diameter plus twice radial clearance. Depth 2.6 mm, peg length 2.2 mm. Synthetic stamp and handle tests passed oriented edge incidence and positive volume checks. Bridging and actual physical fit remain untested.
