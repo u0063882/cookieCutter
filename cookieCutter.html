@@ -3,12 +3,13 @@
 <style>
 *{box-sizing:border-box} :root{font:14px/1.5 system-ui,sans-serif;color:#25332f;background:#eef2f0;--accent:#286b56}body{margin:0}header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fff;border-bottom:1px solid #dce4df}header strong{font-size:21px;letter-spacing:-.7px}header span{font-size:12px;color:#65756d}main{display:grid;grid-template-columns:310px minmax(0,1fr);height:calc(100dvh - 64px)}aside{background:white;border-right:1px solid #dce4df;padding:22px;overflow:auto}h2{font-size:15px;margin:0 0 12px}h3{font-size:13px;margin:18px 0 8px;color:#63736c}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}input[type=number]{width:88px;padding:8px;border:1px solid #ccd7d1;border-radius:7px;font:inherit;color:inherit}button,.upload{font:inherit;font-weight:600;cursor:pointer;border:1px solid #d1dcd6;background:white;color:#25332f;border-radius:8px;padding:10px 12px}button:hover,.upload:hover{background:#e8f1ec}button:disabled{opacity:.4;cursor:default}.primary{background:var(--accent);color:white;border-color:var(--accent);width:100%;margin-top:16px}.primary:hover{background:#205642}.upload{display:block;text-align:center;border-style:dashed;margin:0 0 8px;padding:18px}#file{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid var(--accent)}.sample{border:0;padding:4px 0;color:var(--accent);font-weight:500}.tabs{display:flex;gap:4px;margin:24px 0 15px;border-bottom:1px solid #dce4df}.tabs button{border:0;border-radius:0;padding:9px 13px;color:#65756d}.tabs button[aria-selected=true]{color:var(--accent);border-bottom:2px solid var(--accent)}[hidden]{display:none!important}.exports{display:grid;gap:7px}.exports button{text-align:left}#status{white-space:pre-wrap;font-size:12px;color:#52655b;background:#eef5f1;padding:10px;border-radius:7px}small{color:#65756d;font-size:11px}section{overflow:auto;padding:20px;display:grid;grid-template-rows:minmax(330px,1fr) auto;gap:14px}.viewer,.tile{background:white;border:1px solid #dce4df;border-radius:12px;overflow:hidden}.viewer{display:flex;flex-direction:column;min-height:0}.toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e6ebe8;flex-wrap:wrap}.toolbar strong{margin-right:auto}.toolbar button{font-size:12px;padding:6px 10px}.toolbar select{font:inherit;border:1px solid #ccd7d1;border-radius:7px;padding:6px;background:white}.stage{position:relative;flex:1;min-height:270px;background:#f4f7f5}.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.hint{padding:7px 14px;font-size:12px;color:#65756d;border-top:1px solid #e6ebe8}.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tile{padding:10px 12px;font-size:12px;font-weight:600}.tile canvas{display:block;width:100%;height:145px;object-fit:contain;margin-top:8px;background:#fff} @media(max-width:760px){main{display:block;height:auto}section{grid-template-rows:440px auto;padding:12px}aside{border-right:0}.views{gap:7px}.tile canvas{height:100px}}
 </style>
-<header><strong>cookieCutter</strong><span>Portrait studio · v1.0 · Offline</span></header><main><aside>
+<header><strong>cookieCutter</strong><span>Portrait studio · v1.1 · Offline</span></header><main><aside>
 <h2>1. Choose portrait</h2><label class="upload">Choose image<input id="file" type="file" accept="image/*"></label><button class="sample" id="sample">Try example portrait</button><small id="filename" style="display:block"></small>
 <div class="tabs" role="tablist"><button id="basicTab" role="tab" aria-selected="true" aria-controls="basic">Basic</button><button id="advancedTab" role="tab" aria-selected="false" aria-controls="advanced">Advanced</button></div>
 <div id="basic" role="tabpanel"><h2>2. Set dimensions</h2><label>Overall height (mm)<input id="height" type="number" value="100" min="30" max="200"></label>
 <label>Maximum pattern depth (mm)<input id="relief" type="number" value="4.5" min=".5" max="5" step=".1"></label><small>Height includes the margin around the portrait. All dimensions in mm.</small></div>
-<div id="advanced" role="tabpanel" hidden><label>Vector stamp geometry<input id="vector" type="checkbox" checked></label><small>Vector mode uses uniform relief and vertical walls; disable for legacy adaptive depth or draft.</small>
+<div id="advanced" role="tabpanel" hidden><label>Vector cutter geometry<input id="vectorCutter" type="checkbox" checked></label>
+<label>Vector stamp geometry<input id="vector" type="checkbox" checked></label><small>Vector mode uses uniform relief and vertical walls; disable for legacy adaptive depth or draft.</small>
 <label>Smooth pattern contours<input id="smooth" type="checkbox" checked></label>
 <label>Pattern draft angle (°)<input id="draft" type="number" value="4" min="0" max="8" step=".5"></label>
 <label>Adaptive detail depth (optional)<input id="adaptive" type="checkbox"></label>
@@ -829,6 +830,44 @@ function checkedVectorStamp(g,base,relief,mount,smooth){
  throw Error(last.message+'; try raster mode in Advanced.')
 }
 
+
+// Vector cutter from nested distance-field isolines. A triangulated annulus
+// between two contours is lifted to its two respective heights; no matching
+// vertex counts or fragile point-to-point offset correspondence is required.
+function cutterBand(out,outer,inner,zOuter,zInner,up){
+ let flat=[];
+ vectorCap(flat,[...outer,...inner],0,up);
+ const key=q=>q[0]+','+q[1],outerKeys=new Set(outer.flat().map(key)),innerKeys=new Set(inner.flat().map(key));
+ // Collinear cap subdivisions can add triangle centroids; interpolate their
+ // height from the nearest boundary segments rather than introducing terraces.
+ function dist(q,loops){let best=Infinity;for(let ring of loops)for(let i=0;i<ring.length;i++){let a=ring[i],b=ring[(i+1)%ring.length],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((q[0]-a[0])*dx+(q[1]-a[1])*dy)/(dx*dx+dy*dy||1)));best=Math.min(best,Math.hypot(q[0]-a[0]-t*dx,q[1]-a[1]-t*dy))}return best}
+ for(let q of flat){let k=key(q);if(zOuter===zInner)q[2]=zOuter;else if(outerKeys.has(k))q[2]=zOuter;else if(innerKeys.has(k))q[2]=zInner;else{let a=dist(q,outer),b=dist(q,inner);q[2]=(zOuter*b+zInner*a)/(a+b||1)}out.push(q)}
+}
+function vectorCutter(g,margin,edge,wall,rim,H,rh,taper,smooth){
+ const {w,h,p,dist}=g;
+ const contour=offset=>vectorLoops(Float32Array.from(dist,d=>{let f=offset-Math.sqrt(d)*p;return f===0?-1e-6:f}),w,h,p,smooth);
+ let inner=contour(margin),tip=contour(margin+edge),main=contour(margin+wall),outer=contour(margin+rim);
+ if([inner,tip,main,outer].some(q=>!q.length))throw Error('Empty cutter contour');
+ // Validate nesting. Reject invalid or touching bands rather than exporting.
+ function enclosed(a,b){let n=nestLoops(b);return a.every(q=>q.every(pt=>n.filter(x=>inLoop(pt,x.q)).length%2===1))}
+ if(!enclosed(inner,tip)||!enclosed(tip,main)||!enclosed(main,outer))throw Error('Cutter contours overlap; increase wall thickness or reduce grid pitch.');
+ let m=[];
+ vectorCap(m,[...outer,...inner],0,false);
+ vectorWalls(m,inner,0,H,true);
+ vectorWalls(m,outer,0,rh);
+ cutterBand(m,outer,main,rh,rh+2,true);
+ vectorWalls(m,main,rh+2,H-taper);
+ cutterBand(m,main,tip,H-taper,H,true);
+ vectorCap(m,[...tip,...inner],H,true);
+ for(let v of m){v[0]=Math.fround(v[0]);v[1]=Math.fround(v[1]);v[2]=Math.fround(v[2])}
+ let audit=vectorAudit(m);if(audit.bad||!(audit.vol>0))throw Error('Vector cutter mesh connectivity check failed');
+ return m
+}
+function checkedVectorCutter(g,margin,edge,wall,rim,H,rh,taper,smooth){
+ let last;for(let mode of (smooth?[true,false]:[false])){try{let m=vectorCutter(g,margin,edge,wall,rim,H,rh,taper,mode);if(smooth&&!mode)g.vectorNotice='Cutter rounding skipped to preserve topology.';return m}catch(e){last=e}}
+ throw Error(last.message+'; try raster cutter mode in Advanced.')
+}
+
 function flood(ink,w,h){let seen=new Uint8Array(w*h),q=new Int32Array(w*h),head=0,tail=0;function add(i){if(!ink[i]&&!seen[i]){seen[i]=1;q[tail++]=i}}add(0);while(head<tail){let i=q[head++],x=i%w,y=(i/w)|0;if(x)add(i-1);if(x<w-1)add(i+1);if(y)add(i-w);if(y<h-1)add(i+w)}return Uint8Array.from(seen,v=>1-v)}
 // Exact squared Euclidean distance transform, separable lower envelope of parabolas.
 function edt(mask,w,h,target){const inf=1e12, tmp=new Float64Array(w*h),out=new Float64Array(w*h),n=Math.max(w,h),f=new Float64Array(n),d=new Float64Array(n),v=new Int32Array(n),z=new Float64Array(n+1);function line(m){let k=0;v[0]=0;z[0]=-Infinity;z[1]=Infinity;for(let q=1;q<m;q++){let s;do{let p=v[k];s=((f[q]+q*q)-(f[p]+p*p))/(2*(q-p));if(s<=z[k])k--;else break}while(k>=0);v[++k]=q;z[k]=s;z[k+1]=Infinity}k=0;for(let q=0;q<m;q++){while(z[k+1]<q)k++;d[q]=(q-v[k])**2+f[v[k]]}}for(let y=0;y<h;y++){for(let x=0;x<w;x++)f[x]=mask[y*w+x]===target?0:inf;line(w);for(let x=0;x<w;x++)tmp[y*w+x]=d[x]}for(let x=0;x<w;x++){for(let y=0;y<h;y++)f[y]=tmp[y*w+x];line(h);for(let y=0;y<h;y++)out[y*w+x]=d[y]}return out}
@@ -913,7 +952,7 @@ function handleMesh(d,fit,height){
  for(let j=0;j<profile.length;j++){let l=(j+1)%profile.length;for(let k=0;k<N;k++){let a=v(j,k),b=v(j,k+1),c=v(l,k+1),e=v(l,k);if(profile[j][0]>0)t.push(a,b,c);if(profile[l][0]>0)t.push(a,c,e)}}return t.map(([x,y,z])=>[x,-y,height-z])
 }
 function coarse(a,w,h,p){let k=Math.max(1,Math.ceil(Math.max(w,h)/(gpu?600:95))),W=Math.ceil(w/k),H=Math.ceil(h/k),b=new Float32Array(W*H);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=Math.floor(y/k)*W+Math.floor(x/k);b[i]=Math.max(b[i],a[y*w+x])}return {a:b,w:W,h:H,p:p*k,k}}
-function makePart(part,preview=false){if(part==='handle')return handleMesh(num('mount'),num('fit'),num('hh'));let g=grids[part];if(!g)return null;let f=preview?coarse(g.a,g.w,g.h,g.p):{...g,k:1};if(part==='stamp'){if($('vector').checked){if(!g.vectorMesh)g.vectorMesh=checkedVectorStamp(g,num('base'),num('relief'),num('mount')+2*num('fit'),$('smooth').checked);if(g.vectorNotice)status(g.vectorNotice);return g.vectorMesh}let m=stampMesh(f.a,f.w,f.h,f.p,num('mount')+2*num('fit'),g.cx/f.k,g.cy/f.k,num('base'));return ($('smooth').checked||num('draft')>0)?smoothPattern(m,f.a,f.w,f.h,f.p,num('base'),num('draft'),$('smooth').checked):m}return mesh(f.a,f.w,f.h,f.p)}
+function makePart(part,preview=false){if(part==='handle')return handleMesh(num('mount'),num('fit'),num('hh'));let g=grids[part];if(!g)return null;let f=preview?coarse(g.a,g.w,g.h,g.p):{...g,k:1};if(part==='stamp'){if($('vector').checked){if(!g.vectorMesh)g.vectorMesh=checkedVectorStamp(g,num('base'),num('relief'),num('mount')+2*num('fit'),$('smooth').checked);if(g.vectorNotice)status(g.vectorNotice);return g.vectorMesh}let m=stampMesh(f.a,f.w,f.h,f.p,num('mount')+2*num('fit'),g.cx/f.k,g.cy/f.k,num('base'));return ($('smooth').checked||num('draft')>0)?smoothPattern(m,f.a,f.w,f.h,f.p,num('base'),num('draft'),$('smooth').checked):m}if($('vectorCutter').checked){if(!g.vectorMesh)g.vectorMesh=checkedVectorCutter(g,num('margin'),num('edge'),num('wall'),num('rim'),num('ch'),num('rimH'),num('taper'),$('smooth').checked);if(g.vectorNotice)status(g.vectorNotice);return g.vectorMesh}return mesh(f.a,f.w,f.h,f.p)}
 
 // Monotonic outward-only taper; quantize height to keep the raster mesh tractable.
 // Inner cutting contour is unchanged. The broad rim transitions over 2 mm.
@@ -933,9 +972,9 @@ if(best<0)throw Error('Socket too large for stamp. Reduce mount diameter.');cx=b
 // Use a finer, independent antialiased image for the stamp contours.
 let field=null,fw=w,fh=h,fp=p;
 if($('vector').checked){let factor=Math.max(1,Math.min(3,Math.floor(Math.sqrt(4000000/(w*h))),Math.ceil(p/.09)));fw=w*factor;fh=h*factor;fp=p/factor;let v=document.createElement('canvas');v.width=fw;v.height=fh;let vg=v.getContext('2d');vg.fillStyle='white';vg.fillRect(0,0,fw,fh);if($('mirror').checked){vg.translate(fw,0);vg.scale(-1,1)}vg.imageSmoothingEnabled=true;vg.imageSmoothingQuality='high';vg.drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pad*factor,pad*factor,pw*factor,ph*factor);let pixels=vg.getImageData(0,0,fw,fh).data,T=num('threshold');field=new Float32Array(fw*fh);for(let i=0;i<field.length;i++){let f=T-(pixels[4*i]+pixels[4*i+1]+pixels[4*i+2])/3;field[i]=f>0?f:Math.min(-.01,f)}}
-grids={stamp:{a:stamp,w,h,p,cx,cy,field,fw,fh,fp},cutter:{a:cut,w,h,p}};
+grids={stamp:{a:stamp,w,h,p,cx,cy,field,fw,fh,fp},cutter:{a:cut,w,h,p,dist}};
 models={};
-$('stamp').disabled=$('cutter').disabled=$('handle').disabled=false;status('Generated. Grid '+w+' × '+h+'; '+p+' mm.\nVector stamp uses the same geometry for preview and STL (when enabled).\nInspect fit and topology in slicer.');render()}
+$('stamp').disabled=$('cutter').disabled=$('handle').disabled=false;status('Generated. Grid '+w+' × '+h+'; '+p+' mm.\nVector models use identical preview and STL geometry (when enabled).\nInspect fit and topology in slicer.');render()}
 $('generate').onclick=()=>{try{generate()}catch(e){status(e.message)}};document.querySelectorAll('aside input:not([type=file])').forEach(e=>e.onchange=()=>{invalidate();status('Settings changed. Generate again.')});
 function normal(a,b,c){let u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;return n.map(x=>x/l)}
 function save(part){let m;try{m=makePart(part)}catch(e){status(e.message);return}if(!m)return;let n=m.length/3,b=new ArrayBuffer(84+50*n),d=new DataView(b);d.setUint32(80,n,true);let k=84;for(let i=0;i<m.length;i+=3){for(let v of [normal(m[i],m[i+1],m[i+2]),m[i],m[i+1],m[i+2]])for(let x of v){d.setFloat32(k,x,true);k+=4}d.setUint16(k,0,true);k+=2}let u=URL.createObjectURL(new Blob([b],{type:'model/stl'})),a=document.createElement('a');a.href=u;a.download=part+'.stl';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
