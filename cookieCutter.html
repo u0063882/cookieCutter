@@ -3,13 +3,13 @@
 <style>
 *{box-sizing:border-box} :root{font:14px/1.5 system-ui,sans-serif;color:#25332f;background:#eef2f0;--accent:#286b56}body{margin:0}header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;background:#fff;border-bottom:1px solid #dce4df}header strong{font-size:21px;letter-spacing:-.7px}header span{font-size:12px;color:#65756d}main{display:grid;grid-template-columns:310px minmax(0,1fr);height:calc(100dvh - 64px)}aside{background:white;border-right:1px solid #dce4df;padding:22px;overflow:auto}h2{font-size:15px;margin:0 0 12px}h3{font-size:13px;margin:18px 0 8px;color:#63736c}label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px}input[type=number]{width:88px;padding:8px;border:1px solid #ccd7d1;border-radius:7px;font:inherit;color:inherit}button,.upload{font:inherit;font-weight:600;cursor:pointer;border:1px solid #d1dcd6;background:white;color:#25332f;border-radius:8px;padding:10px 12px}button:hover,.upload:hover{background:#e8f1ec}button:disabled{opacity:.4;cursor:default}.primary{background:var(--accent);color:white;border-color:var(--accent);width:100%;margin-top:16px}.primary:hover{background:#205642}.upload{display:block;text-align:center;border-style:dashed;margin:0 0 8px;padding:18px}#file{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid var(--accent)}.sample{border:0;padding:4px 0;color:var(--accent);font-weight:500}.tabs{display:flex;gap:4px;margin:24px 0 15px;border-bottom:1px solid #dce4df}.tabs button{border:0;border-radius:0;padding:9px 13px;color:#65756d}.tabs button[aria-selected=true]{color:var(--accent);border-bottom:2px solid var(--accent)}[hidden]{display:none!important}.exports{display:grid;gap:7px}.exports button{text-align:left}#status{white-space:pre-wrap;font-size:12px;color:#52655b;background:#eef5f1;padding:10px;border-radius:7px}small{color:#65756d;font-size:11px}section{overflow:auto;padding:20px;display:grid;grid-template-rows:minmax(330px,1fr) auto;gap:14px}.viewer,.tile{background:white;border:1px solid #dce4df;border-radius:12px;overflow:hidden}.viewer{display:flex;flex-direction:column;min-height:0}.toolbar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #e6ebe8;flex-wrap:wrap}.toolbar strong{margin-right:auto}.toolbar button{font-size:12px;padding:6px 10px}.toolbar select{font:inherit;border:1px solid #ccd7d1;border-radius:7px;padding:6px;background:white}.stage{position:relative;flex:1;min-height:270px;background:#f4f7f5}.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.hint{padding:7px 14px;font-size:12px;color:#65756d;border-top:1px solid #e6ebe8}.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tile{padding:10px 12px;font-size:12px;font-weight:600}.tile canvas{display:block;width:100%;height:145px;object-fit:contain;margin-top:8px;background:#fff} @media(max-width:760px){main{display:block;height:auto}section{grid-template-rows:440px auto;padding:12px}aside{border-right:0}.views{gap:7px}.tile canvas{height:100px}}
 </style>
-<header><strong>cookieCutter</strong><span>Portrait studio · v0.7 · Offline</span></header><main><aside>
+<header><strong>cookieCutter</strong><span>Portrait studio · v0.8 · Offline</span></header><main><aside>
 <h2>1. Choose portrait</h2><label class="upload">Choose image<input id="file" type="file" accept="image/*"></label><button class="sample" id="sample">Try example portrait</button><small id="filename" style="display:block"></small>
 <div class="tabs" role="tablist"><button id="basicTab" role="tab" aria-selected="true" aria-controls="basic">Basic</button><button id="advancedTab" role="tab" aria-selected="false" aria-controls="advanced">Advanced</button></div>
 <div id="basic" role="tabpanel"><h2>2. Set dimensions</h2><label>Overall height (mm)<input id="height" type="number" value="100" min="30" max="200"></label>
 <label>Maximum pattern depth (mm)<input id="relief" type="number" value="4.5" min=".5" max="5" step=".1"></label><small>Height includes the margin around the portrait. All dimensions in mm.</small></div>
 <div id="advanced" role="tabpanel" hidden><label>Smooth pattern contours<input id="smooth" type="checkbox" checked></label>
-<label>Adaptive detail depth<input id="adaptive" type="checkbox" checked></label>
+<label>Adaptive detail depth (optional)<input id="adaptive" type="checkbox"></label>
 <label>Minimum detail depth (mm)<input id="minDepth" type="number" value="1.5" min=".5" max="5" step=".1"></label>
 <label>Full-depth line width (mm)<input id="fullWidth" type="number" value="2.5" min=".8" max="6" step=".1"></label>
 <label>Threshold<input id="threshold" type="number" value="128" min="1" max="254"></label>
@@ -58,7 +58,7 @@ function detailDepth(ink,w,h,p,maxDepth,minDepth,fullWidth){
  // Visit disk centers, updating only smaller-radius pixels within the disk.
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=y*w+x,r=radius[i];if(r<=.5)continue;let k=Math.min(limit,Math.ceil(r));for(let dy=-k;dy<=k;dy++){let yy=y+dy;if(yy<0||yy>=h)continue;let dxmax=Math.floor(Math.sqrt(Math.max(0,r*r-dy*dy)));if(Math.abs(dy)>r)continue;for(let dx=-dxmax;dx<=dxmax;dx++){let xx=x+dx;if(xx<0||xx>=w)continue;let j=yy*w+xx;if(ink[j]&&width[j]<r)width[j]=r}}}
  let out=new Float32Array(ink.length);minDepth=Math.min(minDepth,maxDepth);
- for(let i=0;i<out.length;i++)if(ink[i]){let t=Math.max(0,Math.min(1,(2*width[i]*p-.6)/Math.max(.1,fullWidth-.6)));t=t*t*(3-2*t);out[i]=Math.min(maxDepth,Math.max(minDepth,Math.round((minDepth+(maxDepth-minDepth)*t)*4)/4))}
+ for(let i=0;i<out.length;i++)if(ink[i]){let t=Math.max(0,Math.min(1,(2*width[i]*p-.6)/Math.max(.1,fullWidth-.6)));t=t*t*(3-2*t);out[i]=Math.min(maxDepth,Math.max(minDepth,minDepth+(maxDepth-minDepth)*t))}
  return out
 }
 // Smooth the actual XY mesh, not just normals. A grid vertex on a simple
@@ -71,14 +71,37 @@ function smoothPattern(tris,a,w,h,p,base){
   let nw=ink(x-1,y-1),ne=ink(x,y-1),sw=ink(x-1,y),se=ink(x,y),n=[];
   if(nw!==ne)n.push([0,-1]);if(sw!==se)n.push([0,1]);if(nw!==sw)n.push([-1,0]);if(ne!==se)n.push([1,0]);
   if(n.length!==2)continue;
+  if(x===0||y===0||x===w||y===h||!a[(y-1)*w+x-1]||!a[(y-1)*w+x]||!a[y*w+x-1]||!a[y*w+x])continue;
   let i=y*stride+x;dx[i]=.32*(n[0][0]+n[1][0]);dy[i]=.32*(n[0][1]+n[1][1]);
  }
  let seen=new Set();for(let v of tris){if(v[2]<base-1e-5||seen.has(v))continue;seen.add(v);let x=Math.round(v[0]/p+w/2),y=Math.round(h/2-v[1]/p),i=y*stride+x;if(x>=0&&x<=w&&y>=0&&y<=h){v[0]+=dx[i]*p;v[1]-=dy[i]*p}}
  return tris
 }
 
-function stampMesh(a,w,h,p,mount,cx,cy){
- let upper=mesh(a,w,h,p), cavity=new Float32Array(w*h), depth=2.6;
+// Continuous relief roof: average adjacent foreground heights at shared
+// corners, with vertical sides only at the actual ink boundary.
+function reliefMesh(a,w,h,p,base){
+ let tris=[],corners=new Float32Array((w+1)*(h+1)),stride=w+1;
+ function at(x,y){return x<0||y<0||x>=w||y>=h?0:a[y*w+x]}
+ function ink(x,y){return at(x,y)>base+1e-5}
+ for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){let sum=0,n=0;for(let dy=-1;dy<=0;dy++)for(let dx=-1;dx<=0;dx++)if(ink(x+dx,y+dy)){sum+=at(x+dx,y+dy);n++}corners[y*stride+x]=n?sum/n:base}
+ function V(x,y,z){return [(x-w/2)*p,(h/2-y)*p,z]}
+ function R(x,y){return V(x,y,corners[y*stride+x])}
+ function quad(a,b,c,d){tris.push(a,b,c,a,c,d)}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  if(!at(x,y))continue;let raised=ink(x,y);
+  if(raised)quad(R(x,y),R(x,y+1),R(x+1,y+1),R(x+1,y));
+  else quad(V(x,y,base),V(x,y+1,base),V(x+1,y+1,base),V(x+1,y,base));
+  quad(V(x,y,0),V(x+1,y,0),V(x+1,y+1,0),V(x,y+1,0));
+  for(let [nx,ny,x1,y1,x2,y2] of [[x-1,y,x,y,x,y+1],[x+1,y,x+1,y+1,x+1,y],[x,y-1,x+1,y,x,y],[x,y+1,x,y+1,x+1,y+1]]){
+   if(!at(nx,ny))quad(V(x1,y1,0),V(x2,y2,0),V(x2,y2,base),V(x1,y1,base));
+   if(raised&&!ink(nx,ny))quad(V(x1,y1,base),V(x2,y2,base),R(x2,y2),R(x1,y1));
+  }
+ }return tris
+}
+
+function stampMesh(a,w,h,p,mount,cx,cy,base=5){
+ let upper=reliefMesh(a,w,h,p,base), cavity=new Float32Array(w*h), depth=2.6;
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   let i=y*w+x;if(a[i]&&Math.hypot((x+.5-cx)*p,(y+.5-cy)*p)<=mount/2)cavity[i]=depth;
  }
@@ -93,7 +116,7 @@ function handleMesh(d,fit,height){
  for(let j=0;j<profile.length;j++){let l=(j+1)%profile.length;for(let k=0;k<N;k++){let a=v(j,k),b=v(j,k+1),c=v(l,k+1),e=v(l,k);if(profile[j][0]>0)t.push(a,b,c);if(profile[l][0]>0)t.push(a,c,e)}}return t.map(([x,y,z])=>[x,-y,height-z])
 }
 function coarse(a,w,h,p){let k=Math.max(1,Math.ceil(Math.max(w,h)/(gpu?600:95))),W=Math.ceil(w/k),H=Math.ceil(h/k),b=new Float32Array(W*H);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=Math.floor(y/k)*W+Math.floor(x/k);b[i]=Math.max(b[i],a[y*w+x])}return {a:b,w:W,h:H,p:p*k,k}}
-function makePart(part,preview=false){if(part==='handle')return handleMesh(num('mount'),num('fit'),num('hh'));let g=grids[part];if(!g)return null;let f=preview?coarse(g.a,g.w,g.h,g.p):{...g,k:1};if(part==='stamp'){let m=stampMesh(f.a,f.w,f.h,f.p,num('mount')+2*num('fit'),g.cx/f.k,g.cy/f.k);return $('smooth').checked?smoothPattern(m,f.a,f.w,f.h,f.p,num('base')):m}return mesh(f.a,f.w,f.h,f.p)}
+function makePart(part,preview=false){if(part==='handle')return handleMesh(num('mount'),num('fit'),num('hh'));let g=grids[part];if(!g)return null;let f=preview?coarse(g.a,g.w,g.h,g.p):{...g,k:1};if(part==='stamp'){let m=stampMesh(f.a,f.w,f.h,f.p,num('mount')+2*num('fit'),g.cx/f.k,g.cy/f.k,num('base'));return $('smooth').checked?smoothPattern(m,f.a,f.w,f.h,f.p,num('base')):m}return mesh(f.a,f.w,f.h,f.p)}
 
 // Monotonic outward-only taper; quantize height to keep the raster mesh tractable.
 // Inner cutting contour is unchanged. The broad rim transitions over 2 mm.
