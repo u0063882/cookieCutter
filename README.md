@@ -33,3 +33,7 @@ Default maximum pattern depth is 4.5 mm. Adaptive depth is enabled by default, w
 ## v0.8 — continuous relief roof
 
 Uniform 4.5 mm pattern depth is the default again; adaptive detail depth is optional and disabled by default. Adaptive depth is no longer quantized. Adjacent foreground cells share interpolated corner heights on the triangulated roof instead of vertical walls between different relief heights. Boundary smoothing remains enabled, but the outer backing boundary is protected. Existing cutter and handle geometry are unchanged. Synthetic mesh tests passed for uniform and adaptive relief; true vector contours and actual portrait/slicer validation remain open.
+
+## v0.9 — contour smoothing and conservative draft
+
+Explicit boundary adjacency is smoothed in four bounded passes. A new Advanced setting requests a draft angle (default 4 degrees, range 0–8). The stamp contact surface retains its smoothed XY footprint; ridge feet expand outward within a conservative grid displacement budget. Uniform 4.5 mm relief remains default. The draft is limited by the raster triangulation: actual angle can be much smaller than requested, especially at fine grid pitch. This is not a full vector polygon remesh. Cutter and handle unchanged. Synthetic mesh tests passed for 0, 4 and 8 degrees; actual portrait and print validation remain open.
