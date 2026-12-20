@@ -15,3 +15,7 @@ The stamp no longer extends below z=0. Subtract the recessed socket by removing 
 ## v0.4 viewer
 
 The preview renderer uses native WebGL, uploads interleaved position/normal data only when switching mesh, and updates camera uniforms during interaction. The preview grid is capped at 220 cells along the largest dimension with WebGL and 95 with Canvas fallback. Preview is approximate; export uses the original full-resolution geometry. Geometry and handle interface remain unchanged.
+
+## v0.5
+
+The compact handle uses the same revolved 96-segment mesh and peg geometry, with a shorter grip profile. Rotate 180 degrees about X to export grip-down and peg-up while preserving outward normals. Synthetic edge-incidence, winding and signed-volume checks passed for heights 16, 24 and 60 mm. At default diameter and height, the new solid-envelope volume is 12.27 cm³ versus 32.66 cm³ for the previous 55 mm handle (about 62% smaller). This is not a slicer filament or duration estimate. Preview cap increased to 600 cells for WebGL; only the selected model is meshed and cached. Live browser memory and performance at the increased resolution remain to be tested.
