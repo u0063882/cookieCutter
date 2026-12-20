@@ -11,3 +11,7 @@ Stamp boss is joined at z=0 by deleting coincident internal faces, and extends t
 ## v0.3 reversed joint
 
 The stamp no longer extends below z=0. Subtract the recessed socket by removing the contacting bottom faces and inserting reversed cavity wall and ceiling triangles. Peg diameter is configured on the handle; cavity diameter is peg diameter plus twice radial clearance. Depth 2.6 mm, peg length 2.2 mm. Synthetic stamp and handle tests passed oriented edge incidence and positive volume checks. Bridging and actual physical fit remain untested.
+
+## v0.4 viewer
+
+The preview renderer uses native WebGL, uploads interleaved position/normal data only when switching mesh, and updates camera uniforms during interaction. The preview grid is capped at 220 cells along the largest dimension with WebGL and 95 with Canvas fallback. Preview is approximate; export uses the original full-resolution geometry. Geometry and handle interface remain unchanged.
