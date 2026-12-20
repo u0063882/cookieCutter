@@ -21,3 +21,7 @@ Basic tab exposes overall height and pattern depth. Advanced tab retains all pre
 WebGL preview now uses the original grid whenever its longest side is at most 600 cells, versus 220 previously. Larger grids are downsampled by an integer factor. Preview meshes are created only for the selected part and released when switching parts; the Canvas fallback stays at 95 cells. STL resolution is unchanged.
 
 The reusable handle is now a low-profile grip with a flat broad printing base and narrowed finger grip. Default total height is 24 mm (adjustable 16–60 mm), maximum diameter 30 mm with the default 18 mm peg. Export is already oriented with the grip on the build plate and peg pointing up. The mating peg is unchanged: 18 mm nominal diameter, 2.2 mm length. Existing v0.3/v0.4 stamps remain compatible. Actual print duration depends on slicer settings.
+
+## v0.6 — reinforced cutter
+
+Default cutter wall is 1.8 mm, cutting tip 0.8 mm, rim width 5 mm, rim height 3 mm and tip taper height 4 mm. The tip is supported by a progressively widening raster profile instead of the former 2 mm tall constant-width thin edge. The inner cutting contour and stamp clearance are unchanged. Advanced settings expose the new rim and taper heights. The outer rim has a shallow supporting slope, with a shoulder at the main wall. Print rim-down. Check slicer perimeter continuity, particularly at tight concave corners; physical strength and print adhesion are not yet tested.
