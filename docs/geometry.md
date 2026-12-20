@@ -19,3 +19,7 @@ The preview renderer uses native WebGL, uploads interleaved position/normal data
 ## v0.5
 
 The compact handle uses the same revolved 96-segment mesh and peg geometry, with a shorter grip profile. Rotate 180 degrees about X to export grip-down and peg-up while preserving outward normals. Synthetic edge-incidence, winding and signed-volume checks passed for heights 16, 24 and 60 mm. At default diameter and height, the new solid-envelope volume is 12.27 cm³ versus 32.66 cm³ for the previous 55 mm handle (about 62% smaller). This is not a slicer filament or duration estimate. Preview cap increased to 600 cells for WebGL; only the selected model is meshed and cached. Live browser memory and performance at the increased resolution remain to be tested.
+
+## v0.6 cutter profile
+
+The cutter height field is a monotonic function of outward distance from the unchanged inner cut contour. The first 0.8 mm reaches 15 mm, then the outer surface tapers to approximately 11 mm at 1.8 mm wall width. Outside the main wall the rim slopes from about 5 mm to 3 mm at 5 mm width. Heights are quantized at 0.4 mm (raster approximation, not a smooth CAD bevel). The tip must span at least two grid cells. A synthetic square-ring test passed oriented edge-incidence and positive-volume checks. This is not validation of all arbitrary contours or physical print strength.
