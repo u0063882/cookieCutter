@@ -766,7 +766,7 @@ function vectorLoops(field,w,h,p,smooth){
   do{if(visited.has(cur)||edges.get(cur).length!==2)throw Error('Invalid vector contour');visited.add(cur);loop.push(points.get(cur));let n=edges.get(cur),next=n[0]===prev?n[1]:n[0];prev=cur;cur=next}while(cur!==start);
   // Remove exactly collinear points before smoothing (not arbitrary small strokes).
   function clean(q){return q.filter((b,i)=>{let a=q[(i+q.length-1)%q.length],c=q[(i+1)%q.length];return Math.abs((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))>1e-10})}
-  if(smooth&&loop.length>=8){let q=[];for(let i=0;i<loop.length;i++){let a=loop[i],b=loop[(i+1)%loop.length];q.push([.8*a[0]+.2*b[0],.8*a[1]+.2*b[1]],[.2*a[0]+.8*b[0],.2*a[1]+.8*b[1]])}loop=q}
+  if(smooth&&loop.length>=8){for(let pass=0;pass<2;pass++){let q=[];for(let i=0;i<loop.length;i++){let a=loop[i],b=loop[(i+1)%loop.length];q.push([.8*a[0]+.2*b[0],.8*a[1]+.2*b[1]],[.2*a[0]+.8*b[0],.2*a[1]+.8*b[1]])}loop=clean(q)}}
   loop=clean(loop);if(loop.length>=3)loops.push(loop);
  }
  return loops
@@ -787,7 +787,7 @@ function vectorCap(out,loops,z,up){
   const sortedX=pts.slice().sort((a,b)=>a[0]-b[0]),sortedY=pts.slice().sort((a,b)=>a[1]-b[1]);
   function split(a,b){let dx=b[0]-a[0],dy=b[1]-a[1],axis=Math.abs(dx)>=Math.abs(dy)?0:1,sorted=axis?sortedY:sortedX,lo=Math.min(a[axis],b[axis]),hi=Math.max(a[axis],b[axis]),length=Math.hypot(dx,dy),l=0,r=sorted.length;
    while(l<r){let m=(l+r)>>1;if(sorted[m][axis]<lo-1e-9)l=m+1;else r=m}
-   let q=[];for(let j=l;j<sorted.length&&sorted[j][axis]<=hi+1e-9;j++){let c=sorted[j],t=((c[0]-a[0])*dx+(c[1]-a[1])*dy)/(length*length);if(t>1e-8&&t<1-1e-8&&Math.abs(dx*(c[1]-a[1])-dy*(c[0]-a[0]))<1e-9*length)q.push([t,c])}return q.sort((a,b)=>a[0]-b[0]).map(x=>x[1])
+   let q=[];for(let j=l;j<sorted.length&&sorted[j][axis]<=hi+1e-9;j++){let c=sorted[j],t=((c[0]-a[0])*dx+(c[1]-a[1])*dy)/(length*length);if(t>1e-8&&t<1-1e-8&&Math.abs(dx*(c[1]-a[1])-dy*(c[0]-a[0]))<1e-13*length)q.push([t,c])}return q.sort((a,b)=>a[0]-b[0]).map(x=>x[1])
   }
   function emit(a,b,c){let cross=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(Math.abs(cross)<1e-13)return;let v=[a,b,c].map(q=>[q[0],q[1],z]);if((cross>0)!==up)[v[1],v[2]]=[v[2],v[1]];out.push(...v)}
   for(let k=0;k<tri.length;k+=3){let a=pts[tri[k]],b=pts[tri[k+1]],c=pts[tri[k+2]],ab=split(a,b),bc=split(b,c),ca=split(c,a);
@@ -807,7 +807,7 @@ function vectorAudit(m){
 function vectorStamp(g,base,relief,mount,smooth){
  let {a,w,h,p,cx,cy,field}=g;
  let body=vectorLoops(Float32Array.from(a,v=>v>0?1:-1),w,h,p,smooth);
- let ink=vectorLoops(field||Float32Array.from(a,v=>v>base?1:-1),w,h,p,smooth);
+ let ink=field?vectorLoops(field,g.fw||w,g.fh||h,g.fp||p,smooth):vectorLoops(Float32Array.from(a,v=>v>base?1:-1),w,h,p,smooth);
  if(!body.length||!ink.length)throw Error('Empty vector geometry');
  let bn=nestLoops(body);for(let q of ink){if(!q.every(pt=>bn.filter(n=>inLoop(pt,n.q)).length%2===1))throw Error('Pattern touches backing boundary; increase margin')}
  let socket=[],r=mount/2,x=(cx-w/2)*p,y=(h/2-cy)*p;
@@ -824,10 +824,9 @@ function vectorStamp(g,base,relief,mount,smooth){
  return out
 }
 function checkedVectorStamp(g,base,relief,mount,smooth){
- let m=vectorStamp(g,base,relief,mount,smooth),a=vectorAudit(m);
- if(a.bad||!(a.vol>0)){if(smooth){m=vectorStamp(g,base,relief,mount,false);a=vectorAudit(m);if(!a.bad&&a.vol>0){g.vectorNotice='Contour smoothing skipped to preserve topology.';return m}}
- throw Error('Vector mesh connectivity check failed; try raster mode in Advanced.')}
- return m
+ let last;
+ for(let mode of (smooth?[true,false]:[false])){try{let m=vectorStamp(g,base,relief,mount,mode);for(let v of m){v[0]=Math.fround(v[0]);v[1]=Math.fround(v[1]);v[2]=Math.fround(v[2])}let a=vectorAudit(m);if(a.bad||!(a.vol>0))throw Error('Vector mesh connectivity check failed');if(smooth&&!mode)g.vectorNotice='Contour smoothing skipped to preserve topology.';return m}catch(e){last=e}}
+ throw Error(last.message+'; try raster mode in Advanced.')
 }
 
 function flood(ink,w,h){let seen=new Uint8Array(w*h),q=new Int32Array(w*h),head=0,tail=0;function add(i){if(!ink[i]&&!seen[i]){seen[i]=1;q[tail++]=i}}add(0);while(head<tail){let i=q[head++],x=i%w,y=(i/w)|0;if(x)add(i-1);if(x<w-1)add(i+1);if(y)add(i-w);if(y<h-1)add(i+w)}return Uint8Array.from(seen,v=>1-v)}
@@ -931,10 +930,12 @@ for(let i=0;i<stamp.length;i++)if(stamp[i]){cx+=i%w+.5;cy+=Math.floor(i/w)+.5;co
 let best=-1,score=Infinity,rad=num('mount')/2+num('fit')+2;
 for(let i=0;i<stamp.length;i++)if(inside[i]*p*p>=rad*rad){let x=i%w+.5,y=Math.floor(i/w)+.5,d=(x-cx)**2+(y-cy)**2;if(d<score){score=d;best=i}}
 if(best<0)throw Error('Socket too large for stamp. Reduce mount diameter.');cx=best%w+.5;cy=Math.floor(best/w)+.5;
-let field=Float32Array.from(ink,(v,i)=>{let f=num('threshold')-(data[i*4]+data[i*4+1]+data[i*4+2])/3;return v?Math.max(.01,f):Math.min(-.01,f)});
-grids={stamp:{a:stamp,w,h,p,cx,cy,field},cutter:{a:cut,w,h,p}};
+// Use a finer, independent antialiased image for the stamp contours.
+let field=null,fw=w,fh=h,fp=p;
+if($('vector').checked){let factor=Math.max(1,Math.min(3,Math.floor(Math.sqrt(4000000/(w*h))),Math.ceil(p/.09)));fw=w*factor;fh=h*factor;fp=p/factor;let v=document.createElement('canvas');v.width=fw;v.height=fh;let vg=v.getContext('2d');vg.fillStyle='white';vg.fillRect(0,0,fw,fh);if($('mirror').checked){vg.translate(fw,0);vg.scale(-1,1)}vg.imageSmoothingEnabled=true;vg.imageSmoothingQuality='high';vg.drawImage(c,x0,y0,x1-x0+1,y1-y0+1,pad*factor,pad*factor,pw*factor,ph*factor);let pixels=vg.getImageData(0,0,fw,fh).data,T=num('threshold');field=new Float32Array(fw*fh);for(let i=0;i<field.length;i++){let f=T-(pixels[4*i]+pixels[4*i+1]+pixels[4*i+2])/3;field[i]=f>0?f:Math.min(-.01,f)}}
+grids={stamp:{a:stamp,w,h,p,cx,cy,field,fw,fh,fp},cutter:{a:cut,w,h,p}};
 models={};
-$('stamp').disabled=$('cutter').disabled=$('handle').disabled=false;status('Generated. Grid '+w+' × '+h+'; '+p+' mm.\nHigh-resolution GPU preview; full resolution STL on export.\nInspect fit and topology in slicer.');render()}
+$('stamp').disabled=$('cutter').disabled=$('handle').disabled=false;status('Generated. Grid '+w+' × '+h+'; '+p+' mm.\nVector stamp uses the same geometry for preview and STL (when enabled).\nInspect fit and topology in slicer.');render()}
 $('generate').onclick=()=>{try{generate()}catch(e){status(e.message)}};document.querySelectorAll('aside input:not([type=file])').forEach(e=>e.onchange=()=>{invalidate();status('Settings changed. Generate again.')});
 function normal(a,b,c){let u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;return n.map(x=>x/l)}
 function save(part){let m;try{m=makePart(part)}catch(e){status(e.message);return}if(!m)return;let n=m.length/3,b=new ArrayBuffer(84+50*n),d=new DataView(b);d.setUint32(80,n,true);let k=84;for(let i=0;i<m.length;i+=3){for(let v of [normal(m[i],m[i+1],m[i+2]),m[i],m[i+1],m[i+2]])for(let x of v){d.setFloat32(k,x,true);k+=4}d.setUint16(k,0,true);k+=2}let u=URL.createObjectURL(new Blob([b],{type:'model/stl'})),a=document.createElement('a');a.href=u;a.download=part+'.stl';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
