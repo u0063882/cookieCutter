@@ -53,3 +53,7 @@ Vector stamp socket fit allowance defaults to +0.05 mm radially (18.10 mm socket
 ## v1.3 — centre-rise compensation
 
 Optional Basic-tab toggle **Compensate centre rise** creates a convex spherical-cap stamping face, default centre compensation 1.5 mm when enabled (0.25–4 mm). The front backing surface and portrait ridges rise together, preserving their local vertical relief; the rear and recessed handle socket remain unchanged. The cap centre is the XY bounding-box centre and its radius is defined by the farthest outline point, where compensation is zero. The same curved vector mesh is used for preview and STL export. Requires vector stamp mode. Cutter and handle unchanged. This is a geometric compensation experiment, not a guarantee of flatter baked cookies. Test compensation against actual dough thickness and measured baking rise.
+
+## v1.4 — stronger centre compensation
+
+Centre compensation now uses an elliptically scaled spherical-cap profile based on the two XY bounding-box half extents, rather than a circular reference based on the farthest outline vertex. The requested sag is reached at the bounding-box centre and falls to zero on and beyond the reference ellipse (not necessarily every point of an irregular outline). Default when enabled is 3 mm; range 0.25–6 mm. Curved stamp exports include the compensation in the filename and the status displays measured total mesh height. The rear and socket remain unchanged. Actual baking performance is untested.
