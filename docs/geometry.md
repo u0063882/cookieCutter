@@ -47,3 +47,7 @@ Extract nested distance-field isolines at margin, margin+edge, margin+wall and m
 ## v1.2 mounting fit
 
 The circular vector socket is not subject to the raster half-diagonal clearance constraint. Default radial fit allowance changes from 0.25 to 0.05 mm, so nominal diametral clearance falls from 0.5 to 0.1 mm. Negative radial allowance is permitted only with vector stamp mode. Peg height remains 2.2 mm and nominal seating diameter remains 18 mm; lead-in radius is 0.25 mm smaller at the tip, tapering to full radius at 1.9 mm. Synthetic handle mesh passed oriented edge incidence and positive volume tests. Friction force and dimensional accuracy are printer-dependent and untested.
+
+## v1.3 spherical compensation
+
+After vector stamp triangulation, subdivide long XY triangle edges by midpoint bisection and apply a spherical cap displacement with sagitta s and footprint radius r, sphere radius R=(r²+s²)/(2s). Displacement is sqrt(R²-d²)-(R-s) at distance d from the bounding-box centre (evaluated in a numerically stable equivalent form). Vertices at or below socket depth 2.6 mm remain unchanged; displacement ramps to full strength at backing height and is identical for backing-front and relief vertices at the same XY position. No changes to the cutter or mounting interface. Synthetic curved stamps at s=0.25, 1.5 and 4 mm passed float32 oriented edge-incidence and positive-volume tests; each had 47,954 triangles. Actual baking performance and browser rendering remain untested. Subdivision can increase file size.
