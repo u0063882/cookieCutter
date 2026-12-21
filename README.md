@@ -61,3 +61,7 @@ Centre compensation now uses an elliptically scaled spherical-cap profile based 
 ## v1.5 — negative spherical cut
 
 The optional Basic-tab Concave pattern cut replaces convex compensation. It subtracts a spherical-cap profile from the relief only; the flat backing and socket remain unchanged. The cut is deepest at the bounding-box centre and zero at and beyond a circle of radius equal to the shorter XY half extent. Default cut 1.5 mm, adjustable 0.25–4.25 mm, subject to retaining at least 0.25 mm of relief. With default 4.5 mm relief the centre retains 3 mm. Export filename includes `concave` and cut depth. Actual dough transfer remains to be tested.
+
+## v1.6 — convex spherical pattern trim
+
+Replaces the v1.5 concave cut. The optional Basic-tab **Convex pattern trim** removes material only from the raised pattern, preserving the original centre height and progressively shortening outer ridges. The reference circle is centred on the XY bounding box and reaches the farthest footprint vertex. Outer trim defaults to 1.5 mm and is limited to leave at least 0.25 mm of relief. Both backing faces and the socket remain unchanged. The profile is a shallow spherical cap, not a literal hemisphere. Export filenames include `convex-trim` and trim depth. Synthetic topology and height checks passed; physical print and baking tests remain outstanding.
