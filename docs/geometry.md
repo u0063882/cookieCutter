@@ -59,3 +59,7 @@ Use r=min(rx,ry), where rx and ry are the XY bounding-box half extents. Evaluate
 ## v1.5 concave relief
 
 Replace positive displacement of the entire front with negative spherical-cap displacement multiplied by clamp((z-base)/relief,0,1). Circular reference radius is min(rx,ry), not the earlier ellipse. All original backing and socket heights remain unchanged. This produces the equivalent clipped relief roof without a general mesh Boolean. Synthetic elongated centre-crossing relief tests at sag 0.25, 1.5, 3 and 4.25 mm had zero failing oriented mesh edges, positive volumes and centre roof heights approximately 9.25, 8, 6.5 and 5.25 mm (base 5 mm). Total maximum height remained 9.5 mm. Physical printability and baking performance remain untested.
+
+## v1.6 convex spherical ceiling
+
+For radius r equal to the farthest XY footprint vertex from the bounding-box centre and requested outer trim s, use sphere radius R=(r²+s²)/(2s). Remove height d²/(R+sqrt(R²-d²)) at radial distance d from centre, equivalent to clipping the uniform relief roof to a spherical ceiling. Backing-height and lower vertices are unchanged; vertical side faces remain in their original XY planes. No added material. The cap is sampled by conforming midpoint subdivision, with the same audited mesh used for preview and STL. Synthetic tests at 0.25, 1.5, 3 and 4.25 mm passed oriented-edge and positive-volume checks, with centre roof height approximately 9.5 mm (5 mm base + 4.5 mm relief). Baking performance is not yet validated.
