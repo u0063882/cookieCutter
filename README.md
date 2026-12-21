@@ -57,3 +57,7 @@ Optional Basic-tab toggle **Compensate centre rise** creates a convex spherical-
 ## v1.4 — stronger centre compensation
 
 Centre compensation now uses an elliptically scaled spherical-cap profile based on the two XY bounding-box half extents, rather than a circular reference based on the farthest outline vertex. The requested sag is reached at the bounding-box centre and falls to zero on and beyond the reference ellipse (not necessarily every point of an irregular outline). Default when enabled is 3 mm; range 0.25–6 mm. Curved stamp exports include the compensation in the filename and the status displays measured total mesh height. The rear and socket remain unchanged. Actual baking performance is untested.
+
+## v1.5 — negative spherical cut
+
+The optional Basic-tab Concave pattern cut replaces convex compensation. It subtracts a spherical-cap profile from the relief only; the flat backing and socket remain unchanged. The cut is deepest at the bounding-box centre and zero at and beyond a circle of radius equal to the shorter XY half extent. Default cut 1.5 mm, adjustable 0.25–4.25 mm, subject to retaining at least 0.25 mm of relief. With default 4.5 mm relief the centre retains 3 mm. Export filename includes `concave` and cut depth. Actual dough transfer remains to be tested.
