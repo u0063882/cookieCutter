@@ -49,3 +49,7 @@ Vector cutter geometry is enabled by default (Advanced). The inner contour, cutt
 ## v1.2 — tighter handle fit
 
 Vector stamp socket fit allowance defaults to +0.05 mm radially (18.10 mm socket for the 18.00 mm peg), previously +0.25 mm. Advanced allows -0.15 to +0.8 mm in 0.025 mm steps; negative values produce nominal interference. The peg has a tapered lead-in and a short full-diameter seating section. Actual fit depends on printer tolerances; measure or test before forcing the joint. Legacy raster stamp mode still requires its original minimum clearance based on grid pitch. For an already printed old 18.5 mm nominal socket, regenerate only the handle with a larger peg diameter, chosen according to measured socket size. No physical fit test has been performed.
+
+## v1.3 — centre-rise compensation
+
+Optional Basic-tab toggle **Compensate centre rise** creates a convex spherical-cap stamping face, default centre compensation 1.5 mm when enabled (0.25–4 mm). The front backing surface and portrait ridges rise together, preserving their local vertical relief; the rear and recessed handle socket remain unchanged. The cap centre is the XY bounding-box centre and its radius is defined by the farthest outline point, where compensation is zero. The same curved vector mesh is used for preview and STL export. Requires vector stamp mode. Cutter and handle unchanged. This is a geometric compensation experiment, not a guarantee of flatter baked cookies. Test compensation against actual dough thickness and measured baking rise.
