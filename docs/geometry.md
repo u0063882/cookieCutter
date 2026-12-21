@@ -55,3 +55,7 @@ After vector stamp triangulation, subdivide long XY triangle edges by midpoint b
 ## v1.4 compensation review
 
 Use r=min(rx,ry), where rx and ry are the XY bounding-box half extents. Evaluate the existing spherical cap with d=r*min(1,hypot((x-cx)/rx,(y-cy)/ry)). This is an elliptically scaled spherical profile, not a literal sphere in physical XY. It provides the full nominal centre-to-reference-ellipse displacement along both axes. On a synthetic elongated stamp with a centre-crossing relief, backing 5 mm and pattern 4.5 mm, measured maximum mesh Z was 9.5, 11.0, 12.5 and 15.5 mm at sag 0, 1.5, 3 and 6 mm respectively; zero failing oriented mesh edges for each. Actual maximum depends on whether a raised feature occupies the centre. Browser/slicer and baking tests remain outstanding.
+
+## v1.5 concave relief
+
+Replace positive displacement of the entire front with negative spherical-cap displacement multiplied by clamp((z-base)/relief,0,1). Circular reference radius is min(rx,ry), not the earlier ellipse. All original backing and socket heights remain unchanged. This produces the equivalent clipped relief roof without a general mesh Boolean. Synthetic elongated centre-crossing relief tests at sag 0.25, 1.5, 3 and 4.25 mm had zero failing oriented mesh edges, positive volumes and centre roof heights approximately 9.25, 8, 6.5 and 5.25 mm (base 5 mm). Total maximum height remained 9.5 mm. Physical printability and baking performance remain untested.
